@@ -75,7 +75,7 @@ def main():
 
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root)
-        if ".git" in relative.parts or not path.is_file():
+        if {".git", "__pycache__"} & set(relative.parts) or not path.is_file():
             continue
         text = path.read_bytes().decode("utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), 1):
