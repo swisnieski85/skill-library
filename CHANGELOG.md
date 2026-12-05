@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 ### Added
 
 - `project-bootstrap` skill, which sets up a new project with CLAUDE.md, README.md, CHANGELOG.md and a `.gitignore` for the project's languages, then runs git init and makes the first commit.
