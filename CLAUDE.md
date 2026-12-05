@@ -11,6 +11,8 @@ Mannered prose substitutes metaphor and flourish for direct statement. Instead o
 - Each skill lives in `skills/<skill-name>/`. The folder name is kebab-case and matches `name` in the frontmatter.
 - `description` decides when the skill triggers: say what it does, when to use it, and when not to.
 - Keep `SKILL.md` focused. Put long reference material in `references/` and runnable code in `scripts/` inside the skill's folder, and say in `SKILL.md` when to use each file.
+- A skill that commits, pushes, deletes, overwrites, or sends anything says so in `SKILL.md`, along with when it asks the user first.
+- Run `python -m unittest` after changing a script, the hook, or `project-bootstrap`, and add tests for new behavior.
 - These are Claude Code skills for personal use, but any skill generated with skill-creator should be model-agnostic.
 - Edit skills here, not through the links in `~/.claude/skills`.
 - This project must follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and adhere to [Semantic Versioning](https://semver.org/).
