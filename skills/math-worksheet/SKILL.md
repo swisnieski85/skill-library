@@ -29,7 +29,7 @@ A pattern is `A op B`, with `+`, `-`, `*` or `/`, and spaces around the operator
 | Division facts                      | `"1-144 / 1-12 = 1-12"`                          |
 | Long division with remainders       | `--remainders "100-999 / 2-9"`                   |
 
-When the user gives a number of problems, pass it as `--count`, and the sheet has exactly that many. Otherwise leave it out: the script picks up to 100 for basic facts and fewer for harder problems.
+When the user gives a number of problems, pass it as `--count`, and the sheet has exactly that many. Otherwise leave it out: the script picks up to 100 for basic facts and fewer for harder problems, and adjusts the number so that every row of the grid is full.
 
 ## Other problem types
 
@@ -43,6 +43,8 @@ For fractions, decimals, missing numbers, or equations, write one problem per li
 ```
 
 A line without `=` gets an answer blank. Write `*` for times and `/` with spaces for divided by; `3/4` without spaces is a fraction.
+
+If the user gave no number and the script says the last row has empty places, write that many more problems and run it again.
 
 ## When there aren't enough problems
 

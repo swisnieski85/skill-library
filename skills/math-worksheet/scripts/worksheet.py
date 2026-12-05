@@ -105,7 +105,8 @@ def draw_problem(pattern, seen, same, args):
 
 
 def generate(patterns, args):
-    """Take problems from each pattern in turn, so that a mixed sheet is balanced."""
+    """Take problems from each pattern in turn, so that a mixed sheet is balanced.
+    They stay in that order, so any first part of the list is balanced too."""
     problems, seen, same, live = [], set(), key, list(patterns)
     while len(problems) < (args.count or MAX_DEFAULT):
         for pattern in list(live):
@@ -121,14 +122,28 @@ def generate(patterns, args):
             if not args.count or not problems:
                 break
             seen, same, live = set(problems) if same is key else set(), tuple, list(patterns)
-    wanted = args.count or min((default_count(p) for p in problems), default=0)
-    problems = problems[:wanted]
-    different = len({key(p) for p in problems})
-    if different < wanted:
-        repeats = f"; {len(problems) - different} are swapped or repeated" if args.count else ""
-        print(f"Only {different} different problems exist for this request{repeats}.")
-    random.shuffle(problems)
     return problems
+
+
+def default_total(pool, style):
+    """The number of problems when the user gives none: the usual number for this
+    difficulty, changed so that every row of the grid is full at the same font size."""
+    wanted = min(default_count(p) for p in pool)
+    if len(pool) <= wanted:
+        return len(pool)  # every different problem; a shorter sheet is fine
+    best = find_layout(pool[:wanted], style, FONTS)
+    if not best:
+        return wanted
+
+    def fills_grid(n):
+        layout = find_layout(pool[:n], style, FONTS, full_first=True)
+        return layout and layout[0] * layout[1] == n and layout[2] >= best[2]
+
+    columns, rows = best[:2]
+    for n in (wanted, columns * rows):
+        if n <= len(pool) and fills_grid(n):
+            return n
+    return next((n for n in range(wanted - 1, 0, -1) if fills_grid(n)), wanted)
 
 
 def is_fact(problem):
@@ -272,25 +287,34 @@ class Inline:
             page.line((x, base - 2), (x + BLANK, base - 2))
 
 
-def find_layout(problems, style, fonts):
-    """Find the columns, rows and font. A full last row comes first, then the largest font."""
+def find_layout(problems, style, fonts, full_first=False):
+    """Find the columns, rows and font. A last row with at most 2 empty places comes first,
+    then the largest font, then the most room around each problem. With full_first, a grid
+    with no empty places wins at that font if it leaves at least 3/4 of that room, so that
+    the problems are not squeezed into one long column."""
     grid_w, grid_h, count = PAGE_W - 2 * MARGIN, PAGE_H - 2 * MARGIN - HEADER, len(problems)
-    best = None
+    layouts = []
     for font in fonts:
         sizes = [style.size(problem, font) for problem in problems]
         need_w, need_h = max(w for w, _ in sizes), max(h for _, h in sizes)
         for columns in range(1, count + 1):
             rows = -(-count // columns)
-            spare_w, spare_h = grid_w / columns / (need_w + 12), grid_h / rows / need_h
-            if min(spare_w, spare_h) >= 1:
-                score = (columns * rows - count <= 2, font, min(spare_w, spare_h))
-                if not best or score > best[0]:
-                    best = score, columns, rows, font, need_w, need_h
-    return best and best[1:]
+            room = min(grid_w / columns / (need_w + 12), grid_h / rows / need_h)
+            if room >= 1:
+                empty = columns * rows - count
+                layouts.append(((empty <= 2, font, room), empty, columns, rows, font, need_w, need_h))
+    if not layouts:
+        return None
+    best = max(layouts)
+    if full_first:
+        full = [layout for layout in layouts if layout[0][:2] == best[0][:2] and not layout[1]
+                and layout[0][2] >= 0.75 * best[0][2]]
+        best = max(full, default=best)
+    return best[2:]
 
 
 def choose_layout(problems, style):
-    layout = find_layout(problems, style, FONTS) or find_layout(problems, style, SMALL_FONTS)
+    layout = find_layout(problems, style, FONTS, True) or find_layout(problems, style, SMALL_FONTS, True)
     if not layout:
         counts = range(len(problems) - 1, 0, -1)
         most = next((n for n in counts if find_layout(problems[:n], style, SMALL_FONTS)), 0)
@@ -313,7 +337,7 @@ def draw_sheet(title, problems, style):
         row, column = divmod(i, columns)
         left = MARGIN + column * cell_w + (cell_w - need_w) / 2
         style.draw(page, problem, left, grid_top - row * cell_h, need_w, font)
-    return page, f"{columns} columns, {rows} rows, {font} pt"
+    return page, columns, rows, font
 
 
 def temporary_path(title):
@@ -358,16 +382,29 @@ def main():
         style = Inline()
     else:
         problems = generate([parse_pattern(p) for p in args.patterns], args)
+        if not problems:
+            sys.exit("No problems match this request.")
         facts_with_division = all(map(is_fact, problems)) and any(p[1] == "/" for p in problems)
         style = Inline() if facts_with_division else Stacked()
+        total = args.count or default_total(problems, style)
+        problems = problems[:total]
+        different = len({key(p) for p in problems})
+        if different < total:
+            repeats = f"; {total - different} are swapped or repeated" if args.count else ""
+            print(f"Only {different} different problems exist for this request{repeats}.")
+        random.shuffle(problems)
     if not problems:
         sys.exit("No problems match this request.")
 
-    page, layout = draw_sheet(args.title, problems, style)
+    page, columns, rows, font = draw_sheet(args.title, problems, style)
     path = Path(args.out) if args.out else temporary_path(args.title)
     path.parent.mkdir(parents=True, exist_ok=True)
     page.save(path)
-    print(f"{len(problems)} problems ({layout}): {path}")
+    print(f"{len(problems)} problems ({columns} columns, {rows} rows, {font} pt): {path}")
+    empty = columns * rows - len(problems)
+    if empty and args.problems and not args.count:
+        places, problems_word = ("place", "problem") if empty == 1 else ("places", "problems")
+        print(f"The last row has {empty} empty {places}. Write {empty} more {problems_word} to fill it.")
     if not args.no_open:
         open_file(path)
 
