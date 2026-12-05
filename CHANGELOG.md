@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-05
+
+### Added
+
+- Tests for the validator, the pre-commit hook, and the `project-bootstrap` script, run with `python -m unittest`.
+- A `.gitignore` for Python caches.
+
+### Changed
+
+- `project-bootstrap` is for new projects only. In a repository that has commits, or in a folder inside another repository, it stops before writing anything. This is a breaking change.
+- `link-skills.ps1` says what it found when a skill's place in `~/.claude/skills` is taken: a folder, a broken link, or a link to another place. The README says the script works only on Windows.
+- The README says what the secret check finds and what it misses.
+- The skill template and the conventions ask each skill to say whether it commits, pushes, deletes, overwrites, or sends anything, and when it asks first.
+
+### Fixed
+
+- `project-bootstrap` commits only the files it wrote. Before, its first commit could include files that already existed, with the user's uncommitted changes.
+- The pre-commit hook says when it finds no Python 3.8 or later, instead of stopping the commit with no message. It also tries `py`, and skips a `python` that does not run, such as the Microsoft Store placeholder.
+- The validator skips `__pycache__` folders.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added
