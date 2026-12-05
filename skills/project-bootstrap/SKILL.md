@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap
-description: 'Set up a new project with the standard files: CLAUDE.md (style guidelines against mannered prose and a rule to follow Keep a Changelog and Semantic Versioning), README.md, CHANGELOG.md, and a .gitignore for the project''s language, then run git init and make the first commit. Use this skill whenever the user asks to start, create, set up, scaffold, bootstrap, or initialize a new project or repository, such as "start a new project called invoice-parser", "set up a repo for my Python CLI", or "bootstrap ~/code/garden-planner", and also when they want these standard files added to a folder that has none of them. Do not use it to write application code, or to edit the README, changelog, or CLAUDE.md of a project that already has them.'
+description: 'Set up a new project with the standard files: CLAUDE.md (style guidelines against mannered prose and a rule to follow Keep a Changelog and Semantic Versioning), README.md, CHANGELOG.md, and a .gitignore for the project''s language, then run git init and make the first commit. Use this skill whenever the user asks to start, create, set up, scaffold, bootstrap, or initialize a new project or repository, such as "start a new project called invoice-parser", "set up a repo for my Python CLI", or "bootstrap ~/code/garden-planner", and also when they want these standard files added to a new folder or a freshly initialized repository. Do not use it in a repository that already has commits or in a folder inside another repository, to write application code, or to edit the README, changelog, or CLAUDE.md of an existing project.'
 ---
 
 # Project Bootstrap
@@ -11,6 +11,8 @@ The result is a folder with four standard files and a git repository whose first
 - `README.md`: the project name and description.
 - `CHANGELOG.md`: the Keep a Changelog header and an empty `[Unreleased]` section.
 - `.gitignore`: operating system files, editor folders, `.env` files, logs, and Claude Code local settings, plus a section for each language the project uses.
+
+The skill is for new projects only: a folder outside any git repository, or a repository with no commits yet. The script stops, without writing anything, in a repository that has commits or in a folder inside another repository.
 
 The templates are in `assets/`; edit them there to change what every new project gets. `scripts/bootstrap.py` fills them in, so the style guidelines are copied word for word. The script needs only Python and git.
 
@@ -32,24 +34,26 @@ The templates are in `assets/`; edit them there to change what every new project
    python <skill folder>/scripts/bootstrap.py <folder> --name "Invoice Parser" --description "Reads PDF invoices and exports the line items to CSV." --lang python
    ```
 
-   It writes the four files, skips any that exist, and runs `git init` if the folder is not in a repository. The last line lists the files it wrote.
+   It writes the four files, skips any that exist, and runs `git init` if the folder is not a repository yet. The last line, `commit: ...`, lists the files it wrote.
 
-4. If a file was skipped, read the existing one and add what is missing by hand, without removing anything the user wrote:
+   If the script stops because the folder is a repository with commits or is inside another repository, tell the user what it printed and stop. Don't work around it, for example with `--no-git` or by running `git init` yourself.
+
+4. If a file was skipped, read the existing one and add what is missing by hand, without removing anything the user wrote. These files are not committed in step 5, so the user can review the additions:
    - `CLAUDE.md`: the "Style guidelines" section and the Keep a Changelog line from `assets/CLAUDE.md`, copied exactly.
    - `CHANGELOG.md`: the Keep a Changelog header, if it is not there.
    - `.gitignore`: the base and language patterns it lacks.
    - `README.md`: leave it as it is.
 
-5. Make the first commit with only the files from steps 3 and 4, so that nothing else the user has in the folder is committed:
+5. Make the first commit with exactly the files on the `commit:` line, and no others. Files that were in the folder before, files changed in step 4, and files a framework tool wrote in step 2 stay uncommitted. For example, if the line is `commit: CLAUDE.md README.md .gitignore`:
 
    ```bash
-   git -C <folder> add CLAUDE.md README.md CHANGELOG.md .gitignore
-   git -C <folder> commit -m "chore: set up the project" -- CLAUDE.md README.md CHANGELOG.md .gitignore
+   git -C <folder> add -- CLAUDE.md README.md .gitignore
+   git -C <folder> commit -m "chore: set up the project" -- CLAUDE.md README.md .gitignore
    ```
 
-   If a framework tool wrote files in step 2, add them to the same commit. If your instructions ask for trailers on commit messages, such as a co-author line, add them. If the commit fails because git has no user name or email, tell the user the command to set them and stop there; don't set them yourself.
+   The paths after `--` keep anything else that is staged out of the commit. If the line says `commit: (nothing)`, or there is no `commit:` line, don't commit. If your instructions ask for trailers on commit messages, such as a co-author line, add them. If the commit fails because git has no user name or email, tell the user the command to set them and stop there; don't set them yourself.
 
-6. Tell the user the folder, the files written or changed, the `.gitignore` languages, and the commit. Don't push or add a remote unless asked.
+6. Tell the user the folder, the files written, the files changed by hand and left uncommitted, the `.gitignore` languages, and the commit. Don't push or add a remote unless asked.
 
 ## Writing in the new files
 
