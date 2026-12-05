@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: one-digit-mixed
+expected_outcome: |
+  A one-page PDF with 100 distinct one-digit addition and subtraction problems.

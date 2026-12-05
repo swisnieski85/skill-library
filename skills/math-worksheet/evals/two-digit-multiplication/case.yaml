@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: two-digit-multiplication
+expected_outcome: |
+  A one-page PDF with at least 25 distinct two-digit by two-digit multiplication problems.
