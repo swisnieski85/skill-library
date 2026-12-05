@@ -1,0 +1,6 @@
+# Java
+*.class
+target/
+build/
+out/
+.gradle/
