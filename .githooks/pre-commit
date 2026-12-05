@@ -1,0 +1,12 @@
+#!/bin/sh
+# Validates the staged files, which can differ from the files in the working folder.
+set -e
+python=$(command -v python || command -v python3)
+staged=$(mktemp -d)
+trap 'rm -rf "$staged"' EXIT
+git checkout-index --all --prefix="$staged/"
+
+if ! "$python" scripts/validate.py "$staged"; then
+    echo "Commit stopped. Fix the problems above, stage the changes, and commit again." >&2
+    exit 1
+fi
