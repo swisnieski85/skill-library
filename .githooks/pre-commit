@@ -1,7 +1,22 @@
 #!/bin/sh
 # Validates the staged files, which can differ from the files in the working folder.
 set -e
-python=$(command -v python || command -v python3)
+
+# Use the first command that runs Python 3.8 or later. On Windows, "python" can be
+# a Microsoft Store placeholder that exists but does not run Python.
+python=
+for candidate in python3 python py; do
+    if "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+        python=$candidate
+        break
+    fi
+done
+if [ -z "$python" ]; then
+    echo "pre-commit: no Python 3.8 or later found (tried python3, python, py)." >&2
+    echo "Install Python, or skip the checks for one commit with git commit --no-verify." >&2
+    exit 1
+fi
+
 staged=$(mktemp -d)
 trap 'rm -rf "$staged"' EXIT
 git checkout-index --all --prefix="$staged/"
