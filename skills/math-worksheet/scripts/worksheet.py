@@ -88,7 +88,7 @@ def key(problem):
     return text
 
 
-def draw_problem(pattern, seen, same, args):
+def draw_problem(pattern, args):
     a_values, op, b_values, answers = pattern
     for _ in range(20000):
         a, b = random.choice(a_values), random.choice(b_values)
@@ -99,29 +99,30 @@ def draw_problem(pattern, seen, same, args):
             continue
         if args.carry and op in "+-" and has_carry(a, op, b) != (args.carry == "always"):
             continue
-        if same((a, op, b)) not in seen:
-            return a, op, b
+        return a, op, b
     return None
 
 
 def generate(patterns, args):
     """Take problems from each pattern in turn, so that a mixed sheet is balanced.
     They stay in that order, so any first part of the list is balanced too."""
-    problems, seen, same, live = [], set(), key, list(patterns)
-    while len(problems) < (args.count or MAX_DEFAULT):
+    target = args.count or MAX_DEFAULT
+    problems, live = [], list(patterns)
+    while len(problems) < target:
+        progressed = False
         for pattern in list(live):
-            problem = draw_problem(pattern, seen, same, args)
+            problem = draw_problem(pattern, args)
             if problem:
-                seen.add(same(problem))
                 problems.append(problem)
+                progressed = True
             else:
                 live.remove(pattern)
-        if not live:
-            # Out of different problems. Repeat some only to reach a number the user asked for:
-            # swapped ones first (5 + 9 after 9 + 5), then exact repeats.
-            if not args.count or not problems:
+            if len(problems) >= target:
                 break
-            seen, same, live = set(problems) if same is key else set(), tuple, list(patterns)
+        if not live:
+            if not problems or not progressed:
+                break
+            live = list(patterns)
     return problems
 
 
@@ -130,7 +131,7 @@ def default_total(pool, style):
     difficulty, changed so that every row of the grid is full at the same font size."""
     wanted = min(default_count(p) for p in pool)
     if len(pool) <= wanted:
-        return len(pool)  # every different problem; a shorter sheet is fine
+        return len(pool)
     best = find_layout(pool[:wanted], style, FONTS)
     if not best:
         return wanted
@@ -166,14 +167,7 @@ def default_count(problem):
 
 def read_problems(path):
     text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8-sig")
-    unique = {}
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    for line in lines:
-        unique.setdefault(key(line), line)
-    if len(unique) < len(lines):
-        repeats = [line for line in lines if unique[key(line)] is not line]
-        sys.exit("Replace these repeated problems: " + "; ".join(repeats))
-    return lines
+    return [line.strip() for line in text.splitlines() if line.strip()]
 
 
 # ---------- Drawing ----------
@@ -388,10 +382,6 @@ def main():
         style = Inline() if facts_with_division else Stacked()
         total = args.count or default_total(problems, style)
         problems = problems[:total]
-        different = len({key(p) for p in problems})
-        if different < total:
-            repeats = f"; {total - different} are swapped or repeated" if args.count else ""
-            print(f"Only {different} different problems exist for this request{repeats}.")
         random.shuffle(problems)
     if not problems:
         sys.exit("No problems match this request.")

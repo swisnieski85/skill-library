@@ -5,7 +5,7 @@ description: 'Generate a one-page printable PDF math worksheet for kids and open
 
 # Math Worksheet
 
-Run one command for each worksheet. `scripts/worksheet.py` in this skill's folder picks the problems, keeps them distinct, fits them on one page with room for answers, and opens the PDF. The PDF is a temporary file that a later run deletes; add `--out <path>` only if the user wants to keep it. The script needs only Python.
+Run one command for each worksheet. `scripts/worksheet.py` in this skill's folder picks the problems, allows duplicates, fits them on one page with room for answers, and opens the PDF. The PDF is a temporary file that a later run deletes; add `--out <path>` only if the user wants to keep it. The script needs only Python.
 
 ```bash
 python <skill folder>/scripts/worksheet.py --title "Two-Digit Multiplication" "10-99 * 10-99"
@@ -46,8 +46,8 @@ A line without `=` gets an answer blank. Write `*` for times and `/` with spaces
 
 If the user gave no number and the script says the last row has empty places, write that many more problems and run it again.
 
-## When there aren't enough problems
+## Duplicate problems
 
-The script counts 9 + 5 and 5 + 9 as the same problem, so some requests have few different problems: one-digit addition has 55, and the 7 times table has 13. A shorter sheet is fine, so don't add other kinds of problems to fill it.
+Duplicate problems are allowed. For basic facts, the default is 100 problems per page, so a one-digit addition request includes 100 problems even though there are only 55 different addition facts.
 
-If the user asked for a specific number and there are too few different problems, the script adds swapped versions, such as 5 + 9 after 9 + 5, and then repeats problems. It prints a message when it does this; tell the user. If that many problems don't fit on one page, the script stops and prints the largest number that fits. Run it again with that number and tell the user.
+Exact duplicates and swapped versions such as 9 + 5 and 5 + 9 are both acceptable. If an exact `--count` is too large for one page, the script prints the largest number that fits. Run it again with that number and tell the user.

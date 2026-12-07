@@ -16,3 +16,4 @@ Mannered prose substitutes metaphor and flourish for direct statement. Instead o
 - These are Claude Code skills for personal use, but any skill generated with skill-creator should be model-agnostic.
 - Edit skills here, not through the links in `~/.claude/skills`.
 - This project must follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and adhere to [Semantic Versioning](https://semver.org/).
+- Do not use an `[Unreleased]` changelog section. Record each change under an incremented SemVer version; treat pushing to GitHub as the release, with no separate release steps required.
