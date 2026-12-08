@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: number-tracing
+expected_outcome: |
+  A one-page PDF of the numbers 0 to 9 (or 1 to 10), each with a model and dotted copies to trace on handwriting lines.

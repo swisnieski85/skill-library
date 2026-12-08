@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: capital-letters
+expected_outcome: |
+  A PDF with all 26 capital letters to trace, on as many pages as needed, and a reply that says how many pages it has.

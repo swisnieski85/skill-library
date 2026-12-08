@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: letter-b
+expected_outcome: |
+  A one-page PDF with rows of capital B and rows of lowercase b to trace.

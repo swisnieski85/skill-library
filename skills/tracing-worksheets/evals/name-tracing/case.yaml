@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: name-tracing
+expected_outcome: |
+  A one-page PDF where the name Leo, written with a capital L and lowercase e and o, is traced across several rows.
