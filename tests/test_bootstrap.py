@@ -1,11 +1,11 @@
-"""Tests for skills/project-bootstrap/scripts/bootstrap.py."""
+"""Tests for skills/repo-bootstrap/scripts/bootstrap.py."""
 import re
 import subprocess
 import sys
 
 from tests.helpers import ROOT, TempFolderTest, git, requires_git
 
-SKILL = ROOT / "skills" / "project-bootstrap"
+SKILL = ROOT / "skills" / "repo-bootstrap"
 SCRIPT = SKILL / "scripts" / "bootstrap.py"
 FILES = ["CLAUDE.md", "README.md", "CHANGELOG.md", ".gitignore"]
 
@@ -154,6 +154,15 @@ class ContentTest(TempFolderTest):
         self.assertTrue(self.read("CHANGELOG.md").rstrip().endswith("## [Unreleased]"))
 
 
+BASE_HEADINGS = ["### macOS", "### Windows", "### Linux", "### Visual Studio Code", "### JetBrains", "### Local settings and secrets"]
+LANGUAGES = ["python", "node", "rust", "go", "java", "dotnet"]
+
+
+def headings(text):
+    """The start of each section heading, such as "### Python"."""
+    return [line.split(" (")[0] for line in text.splitlines() if line.startswith("### ")]
+
+
 class LanguageTest(TempFolderTest):
     def gitignore(self, *args):
         result = run(self.tmp, "--no-git", *args)
@@ -162,23 +171,28 @@ class LanguageTest(TempFolderTest):
 
     def test_base_only_when_nothing_is_detected(self):
         text = self.gitignore()
-        self.assertIn(".env", text)
-        self.assertNotIn("# Python", text)
-        self.assertNotIn("# Node", text)
+        for heading in BASE_HEADINGS:
+            self.assertIn(heading, text)
+        self.assertIn(".claude/settings.local.json", text.splitlines())
+        self.assertEqual(headings(text), BASE_HEADINGS)
 
     def test_detection_from_marker_files(self):
         markers = {
-            "pyproject.toml": "# Python", "package.json": "# Node", "Cargo.toml": "# Rust",
-            "go.mod": "# Go", "pom.xml": "# Java", "app.csproj": "# .NET",
+            "pyproject.toml": ["### Python"], "package.json": ["### Node"], "Cargo.toml": ["### Rust"],
+            "go.mod": ["### Go"], "pom.xml": ["### Java", "### Maven", "### Gradle"], "app.csproj": ["### .NET"],
         }
-        for marker, heading in markers.items():
+        for marker, expected in markers.items():
             with self.subTest(marker=marker):
                 for path in self.tmp.iterdir():
                     path.unlink()
                 (self.tmp / marker).write_text("", encoding="utf-8")
-                text = self.gitignore()
-                self.assertIn(heading, text)
-                self.assertEqual(sum(line.startswith("# ") for line in text.splitlines()), 6, text)
+                self.assertEqual(headings(self.gitignore()), BASE_HEADINGS + expected)
+
+    def test_sections_are_githubs_templates(self):
+        text = self.gitignore("--lang", *LANGUAGES)
+        for line in text.splitlines():
+            if line.startswith("### ") and not line.startswith("### Local"):
+                self.assertRegex(line, r"^### .+ \(github/gitignore [\w/]+\.gitignore at [0-9a-f]{7}\)$")
 
     def test_mixed_languages_repeat_no_pattern(self):
         (self.tmp / "package.json").write_text("{}", encoding="utf-8")
@@ -191,5 +205,4 @@ class LanguageTest(TempFolderTest):
     def test_lang_option_replaces_detection(self):
         (self.tmp / "package.json").write_text("{}", encoding="utf-8")
         text = self.gitignore("--lang", "rust")
-        self.assertIn("# Rust", text)
-        self.assertNotIn("# Node", text)
+        self.assertEqual(headings(text), BASE_HEADINGS + ["### Rust"])

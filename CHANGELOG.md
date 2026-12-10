@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2026-12-09
+
+### Changed
+
+- `project-bootstrap` is now `repo-bootstrap`. This is a breaking change: the skill's name and folder are different, and its link in `~/.claude/skills` must be made again.
+- The `.gitignore` that `repo-bootstrap` writes is made of GitHub's standard templates from github/gitignore: the global ones for macOS, Windows, Linux, Visual Studio Code, and JetBrains, then one for each language (Java uses the Java, Maven, and Gradle templates; .NET uses VisualStudio). A short last section adds `.env` files and Claude Code local settings. Each section's heading names the template and the commit it came from.
+
+### Added
+
+- A repository that `repo-bootstrap` creates is on branch `main`, whatever `init.defaultBranch` says. A repository with no commits that was already there keeps its branch name.
+
 ## [2.1.1] - 2026-12-09
 
 ### Changed

@@ -38,7 +38,7 @@ The secret check looks for common key and token formats and for values assigned 
 
 ## Tests
 
-The tests cover the validator, the pre-commit hook, and the `project-bootstrap` script. They need Python 3.10 or later and git; the hook tests also need a POSIX shell, which Git for Windows includes. Run them from the repo root:
+The tests cover the validator, the pre-commit hook, and the `repo-bootstrap` script. They need Python 3.10 or later and git; the hook tests also need a POSIX shell, which Git for Windows includes. Run them from the repo root:
 
 ```shell
 python -m unittest

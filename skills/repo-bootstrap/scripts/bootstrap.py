@@ -11,7 +11,8 @@ Writes CLAUDE.md, README.md, CHANGELOG.md and .gitignore from the templates in
 ../assets. The folder is created if it does not exist. A file that already exists
 is left as it is and reported as skipped. Without --lang, languages are detected
 from files in the folder, such as pyproject.toml or package.json. Unless --no-git
-is given, runs git init when the folder is not a repository yet.
+is given, runs git init when the folder is not a repository yet, and names the
+new repository's branch main. An existing repository keeps its branch name.
 
 The last line, "commit: ...", lists the files this run wrote: the only files to
 put in the first commit. It is left out with --no-git or when git is missing.
@@ -140,7 +141,12 @@ def main():
     elif state == "none":
         if git(folder, "init") is None:
             sys.exit("git init failed; the files are written, but there is no repository.")
-        print("git: initialized a repository")
+        # Name the branch main, whatever init.defaultBranch says. symbolic-ref
+        # works with every git version; `git init -b` needs git 2.28 or later.
+        if git(folder, "symbolic-ref", "HEAD", "refs/heads/main") is None:
+            print("git: initialized a repository, but could not name the branch main")
+        else:
+            print("git: initialized a repository on branch main")
 
     print(f"folder: {folder}")
     if state in ("empty", "none"):

@@ -1,9 +1,0 @@
-# Node
-node_modules/
-dist/
-build/
-coverage/
-.next/
-npm-debug.log*
-yarn-error.log*
-pnpm-debug.log*
