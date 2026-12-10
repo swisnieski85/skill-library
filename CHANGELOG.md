@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.1] - 2026-12-09
+
+### Changed
+
+- `math-worksheet` no longer repeats a problem on a sheet. Swapped problems such as 5 × 3 and 3 × 5 can both appear. In addition and multiplication, the number with more digits is always on top, so 5 × 12 is drawn as 12 over 5. When fewer different problems match than `--count` asks for, the script says so, and it leaves out repeated lines in a `--problems` file.
+
 ## [2.1.0] - 2026-12-07
 
 ### Added

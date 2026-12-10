@@ -5,7 +5,7 @@ description: 'Generate a one-page printable PDF math worksheet for kids and open
 
 # Math Worksheet
 
-Run one command for each worksheet. `scripts/worksheet.py` in this skill's folder picks the problems, allows duplicates, fits them on one page with room for answers, and opens the PDF. The PDF is a temporary file that a later run deletes; add `--out <path>` only if the user wants to keep it. The script needs only Python.
+Run one command for each worksheet. `scripts/worksheet.py` in this skill's folder picks the problems, fits them on one page with room for answers, and opens the PDF. The PDF is a temporary file that a later run deletes; add `--out <path>` only if the user wants to keep it. The script needs only Python.
 
 ```bash
 python <skill folder>/scripts/worksheet.py --title "Two-Digit Multiplication" "10-99 * 10-99"
@@ -29,11 +29,11 @@ A pattern is `A op B`, with `+`, `-`, `*` or `/`, and spaces around the operator
 | Division facts                      | `"1-144 / 1-12 = 1-12"`                          |
 | Long division with remainders       | `--remainders "100-999 / 2-9"`                   |
 
-When the user gives a number of problems, pass it as `--count`, and the sheet has exactly that many. Otherwise leave it out: the script picks up to 100 for basic facts and fewer for harder problems, and adjusts the number so that every row of the grid is full.
+When the user gives a number of problems, pass it as `--count`, and the sheet has exactly that many. If fewer different problems match the patterns, the script says so and uses all of them; tell the user. Otherwise leave it out: the script picks up to 100 for basic facts and fewer for harder problems, and adjusts the number so that every row of the grid is full.
 
 ## Other problem types
 
-For fractions, decimals, missing numbers, or equations, write one problem per line to a temporary file and pass it with `--problems <file>`. Write 30 problems unless the user gives a number, and check that each one suits the child's level and has a sensible answer.
+For fractions, decimals, missing numbers, or equations, write one problem per line to a temporary file and pass it with `--problems <file>`. Write 30 different problems unless the user gives a number, and check that each one suits the child's level and has a sensible answer. In addition and multiplication, put the number with more digits first. The script leaves out repeated lines and says how many.
 
 ```text
 1/4 + 2/4
@@ -46,8 +46,10 @@ A line without `=` gets an answer blank. Write `*` for times and `/` with spaces
 
 If the user gave no number and the script says the last row has empty places, write that many more problems and run it again.
 
-## Duplicate problems
+## Repeats and order
 
-Duplicate problems are allowed. For basic facts, the default is 100 problems per page, so a one-digit addition request includes 100 problems even though there are only 55 different addition facts.
+No problem appears twice on a sheet. Swapped problems whose numbers have the same number of digits, such as 5 × 3 and 3 × 5, count as different, so one-digit addition (`"0-9 + 0-9"`) still fills a 100-problem page.
 
-Exact duplicates and swapped versions such as 9 + 5 and 5 + 9 are both acceptable. If an exact `--count` is too large for one page, the script prints the largest number that fits. Run it again with that number and tell the user.
+In addition and multiplication, the number with more digits always goes on top, so 5 × 12 is drawn as 12 over 5, and 12 × 5 and 5 × 12 count as the same problem. In subtraction the larger number is already on top.
+
+If an exact `--count` is too large for one page, the script prints the largest number that fits. Run it again with that number and tell the user.

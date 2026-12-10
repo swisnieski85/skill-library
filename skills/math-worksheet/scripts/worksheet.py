@@ -77,21 +77,16 @@ def has_carry(a, op, b):
     return False
 
 
-def key(problem):
-    """Equal for two problems that count as the same, such as 9 + 5 and 5 + 9."""
-    text = problem if isinstance(problem, str) else "{} {} {}".format(*problem)
-    text = " ".join(text.split())
-    for op in "+*":
-        terms = text.split(f" {op} ")
-        if len(terms) > 1 and not any(re.search(r" [-+*/=] ", t) for t in terms):
-            return op, tuple(sorted(terms))
-    return text
-
-
-def draw_problem(pattern, args):
+def draw_problem(pattern, args, seen=()):
+    """A problem from the pattern that is not in seen, or None if none was found.
+    In + and x, the number with more digits comes first, so it is drawn on top."""
     a_values, op, b_values, answers = pattern
     for _ in range(20000):
         a, b = random.choice(a_values), random.choice(b_values)
+        if op in "+*" and len(str(b)) > len(str(a)):
+            a, b = b, a
+        if (a, op, b) in seen:
+            continue
         answer = solve(a, op, b)
         if answer < 0 or (answers and answer not in answers):
             continue
@@ -104,25 +99,21 @@ def draw_problem(pattern, args):
 
 
 def generate(patterns, args):
-    """Take problems from each pattern in turn, so that a mixed sheet is balanced.
-    They stay in that order, so any first part of the list is balanced too."""
+    """Take a new problem from each pattern in turn, so that a mixed sheet is balanced.
+    They stay in that order, so any first part of the list is balanced too. No problem
+    is repeated, so there are fewer than the target when the patterns run out."""
     target = args.count or MAX_DEFAULT
-    problems, live = [], list(patterns)
-    while len(problems) < target:
-        progressed = False
+    problems, seen, live = [], set(), list(patterns)
+    while live and len(problems) < target:
         for pattern in list(live):
-            problem = draw_problem(pattern, args)
+            problem = draw_problem(pattern, args, seen)
             if problem:
                 problems.append(problem)
-                progressed = True
+                seen.add(problem)
             else:
                 live.remove(pattern)
             if len(problems) >= target:
                 break
-        if not live:
-            if not problems or not progressed:
-                break
-            live = list(patterns)
     return problems
 
 
@@ -166,8 +157,11 @@ def default_count(problem):
 
 
 def read_problems(path):
+    """The problems in the file, each once, and the number of repeats left out."""
     text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8-sig")
-    return [line.strip() for line in text.splitlines() if line.strip()]
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    problems = list(dict.fromkeys(lines))
+    return problems, len(lines) - len(problems)
 
 
 # ---------- Drawing ----------
@@ -372,12 +366,17 @@ def main():
         parser.error("--count must be 1 or more")
 
     if args.problems:
-        problems = read_problems(args.problems)[:args.count]
+        problems, repeats = read_problems(args.problems)
+        problems = problems[:args.count]
         style = Inline()
+        if repeats:
+            print(f"Left out {repeats} repeated problem{'s' if repeats > 1 else ''}.")
     else:
         problems = generate([parse_pattern(p) for p in args.patterns], args)
         if not problems:
             sys.exit("No problems match this request.")
+        if args.count and len(problems) < args.count:
+            print(f"Only {len(problems)} different problems match this request.")
         facts_with_division = all(map(is_fact, problems)) and any(p[1] == "/" for p in problems)
         style = Inline() if facts_with_division else Stacked()
         total = args.count or default_total(problems, style)
