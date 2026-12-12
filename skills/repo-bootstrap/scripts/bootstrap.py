@@ -7,8 +7,10 @@ root of a repository that has no commits yet. In a repository that has commits,
 or in a folder inside another repository, the script stops before writing
 anything and exits with status 2.
 
-Writes CLAUDE.md, README.md, CHANGELOG.md and .gitignore from the templates in
-../assets. The folder is created if it does not exist. A file that already exists
+Writes AGENTS.md, CLAUDE.md, README.md, CHANGELOG.md and .gitignore from the
+templates in ../assets. AGENTS.md holds the instructions for coding agents;
+CLAUDE.md holds only the line "@AGENTS.md", which makes Claude Code read them.
+The folder is created if it does not exist. A file that already exists
 is left as it is and reported as skipped. Without --lang, languages are detected
 from files in the folder, such as pyproject.toml or package.json. Unless --no-git
 is given, runs git init when the folder is not a repository yet, and names the
@@ -25,7 +27,7 @@ from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 GITIGNORES = ASSETS / "gitignore"
-TEMPLATES = ["CLAUDE.md", "README.md", "CHANGELOG.md"]
+TEMPLATES = ["AGENTS.md", "CLAUDE.md", "README.md", "CHANGELOG.md"]
 
 # A file or glob in the project folder that shows which language it uses.
 MARKERS = {

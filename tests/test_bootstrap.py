@@ -7,7 +7,7 @@ from tests.helpers import ROOT, TempFolderTest, git, requires_git
 
 SKILL = ROOT / "skills" / "repo-bootstrap"
 SCRIPT = SKILL / "scripts" / "bootstrap.py"
-FILES = ["CLAUDE.md", "README.md", "CHANGELOG.md", ".gitignore"]
+FILES = ["AGENTS.md", "CLAUDE.md", "README.md", "CHANGELOG.md", ".gitignore"]
 
 
 def run(folder, *args):
@@ -133,28 +133,35 @@ class ContentTest(TempFolderTest):
     def test_style_guidelines_match_this_repository(self):
         self.run_no_git()
         pattern = r"## Style guidelines\n\n(.*?)\n\n## "
-        ours = re.search(pattern, (ROOT / "CLAUDE.md").read_text(encoding="utf-8"), re.S)[1]
-        theirs = re.search(pattern, self.read("CLAUDE.md"), re.S)[1]
+        ours = re.search(pattern, (ROOT / "AGENTS.md").read_text(encoding="utf-8"), re.S)[1]
+        theirs = re.search(pattern, self.read("AGENTS.md"), re.S)[1]
         self.assertEqual(theirs, ours)
-        self.assertIn("Keep a Changelog", self.read("CLAUDE.md"))
+        self.assertIn("Keep a Changelog", self.read("AGENTS.md"))
+
+    def test_claude_md_only_imports_agents_md(self):
+        self.run_no_git("--name", "Demo", "--description", "A demo.")
+        self.assertEqual(self.read("CLAUDE.md"), "@AGENTS.md\n")
+
+    def test_this_repository_claude_md_only_imports_agents_md(self):
+        self.assertEqual((ROOT / "CLAUDE.md").read_text(encoding="utf-8"), "@AGENTS.md\n")
 
     def test_name_and_description(self):
         self.run_no_git("--name", "Invoice Parser", "--description", "Reads  PDF\ninvoices.")
         self.assertEqual(self.read("README.md"), "# Invoice Parser\n\nReads PDF invoices.\n")
-        self.assertTrue(self.read("CLAUDE.md").startswith("# Invoice Parser\n\nReads PDF invoices.\n\n## Style"))
+        self.assertTrue(self.read("AGENTS.md").startswith("# Invoice Parser\n\nReads PDF invoices.\n\n## Style"))
 
     def test_no_description(self):
         self.run_no_git("--name", "Demo")
         self.assertEqual(self.read("README.md"), "# Demo\n")
-        self.assertTrue(self.read("CLAUDE.md").startswith("# Demo\n\n## Style guidelines"))
-        self.assertNotIn("{{", self.read("CLAUDE.md"))
+        self.assertTrue(self.read("AGENTS.md").startswith("# Demo\n\n## Style guidelines"))
+        self.assertNotIn("{{", self.read("AGENTS.md"))
 
     def test_changelog_has_unreleased_section(self):
         self.run_no_git()
         self.assertTrue(self.read("CHANGELOG.md").rstrip().endswith("## [Unreleased]"))
 
 
-BASE_HEADINGS = ["### macOS", "### Windows", "### Linux", "### Visual Studio Code", "### JetBrains", "### Local settings and secrets"]
+BASE_HEADINGS = ["### macOS", "### Windows", "### Linux", "### Visual Studio Code", "### JetBrains", "### AI agents", "### Secrets"]
 LANGUAGES = ["python", "node", "rust", "go", "java", "dotnet"]
 
 
@@ -173,8 +180,25 @@ class LanguageTest(TempFolderTest):
         text = self.gitignore()
         for heading in BASE_HEADINGS:
             self.assertIn(heading, text)
-        self.assertIn(".claude/settings.local.json", text.splitlines())
+        self.assertIn(".claude/*.local.json", text.splitlines())
         self.assertEqual(headings(text), BASE_HEADINGS)
+
+    def test_this_repository_gitignore_is_the_python_one(self):
+        """This repository's .gitignore is what the script writes for a Python project."""
+        ours = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertEqual(ours, self.gitignore("--lang", "python"))
+
+    @requires_git
+    def test_agent_instructions_are_not_ignored(self):
+        """AGENTS.md and CLAUDE.md appear in the AI agents template only in comments."""
+        result = run(self.tmp)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ["AGENTS.md", "CLAUDE.md", ".claude/settings.json"]:
+            with self.subTest(name=name):
+                self.assertEqual(git(self.tmp, "check-ignore", "-q", name, check=False).returncode, 1)
+        for name in [".claude/settings.local.json", "CLAUDE.local.md", ".claude/worktrees/x", ".env"]:
+            with self.subTest(name=name):
+                self.assertEqual(git(self.tmp, "check-ignore", "-q", name, check=False).returncode, 0)
 
     def test_detection_from_marker_files(self):
         markers = {
@@ -191,7 +215,7 @@ class LanguageTest(TempFolderTest):
     def test_sections_are_githubs_templates(self):
         text = self.gitignore("--lang", *LANGUAGES)
         for line in text.splitlines():
-            if line.startswith("### ") and not line.startswith("### Local"):
+            if line.startswith("### ") and not line.startswith("### Secrets"):
                 self.assertRegex(line, r"^### .+ \(github/gitignore [\w/]+\.gitignore at [0-9a-f]{7}\)$")
 
     def test_mixed_languages_repeat_no_pattern(self):

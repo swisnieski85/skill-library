@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] - 2026-12-11
+
+### Changed
+
+- `repo-bootstrap` writes the agent instructions (style guidelines and the Keep a Changelog rule) to `AGENTS.md`, which many coding agents read, and writes a `CLAUDE.md` that holds only `@AGENTS.md`, so Claude Code reads the same file. When a `CLAUDE.md` is already in the folder, the skill adds the `@AGENTS.md` line to it and leaves the rest in place.
+- This repository's instructions moved from `CLAUDE.md` to `AGENTS.md`. `CLAUDE.md` holds only `@AGENTS.md`.
+
+### Added
+
+- The `.gitignore` that `repo-bootstrap` writes includes GitHub's AI agents template (`Global/Agents.gitignore`). It ignores files that coding agents keep for one person, such as Claude Code's `.claude/*.local.json`, `.claude/worktrees/`, and `CLAUDE.local.md`, and Aider's history files. Files a team shares, such as `AGENTS.md` and `CLAUDE.md`, are listed in it only in comments and are not ignored. The template's `.claude/*.local.json` pattern replaces the `.claude/settings.local.json` line in the last section, which is now named "Secrets" and holds the `.env` patterns.
+- This repository's `.gitignore` is the one `repo-bootstrap` writes for a Python project: GitHub's templates for macOS, Windows, Linux, Visual Studio Code, JetBrains, AI agents, and Python, and the `.env` patterns. A test checks that the two stay the same.
+
 ## [3.0.0] - 2026-12-09
 
 ### Changed
